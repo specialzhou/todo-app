@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Todo List</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --bg: #fafafa;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --text-secondary: #8e8e93;
+      --border: #e5e5ea;
+      --accent: #007aff;
+      --accent-light: #e5f1ff;
+      --danger: #ff3b30;
+      --success: #34c759;
+    }
+    
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --card: #2c2c2e;
+        --text: #ffffff;
+        --text-secondary: #8e8e93;
+        --border: #38383a;
+        --accent: #0a84ff;
+        --accent-light: #1c3a5a;
+      }
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      padding-bottom: 100px;
+    }
+    
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+    
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .theme-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      border: 1px solid var(--border);
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .theme-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .theme-btn .icon-moon {
+      display: none;
+    }
+
+    :root[data-theme="dark"] .theme-btn .icon-sun {
+      display: none;
+    }
+
+    :root[data-theme="dark"] .theme-btn .icon-moon {
+      display: block;
+    }
+    
+    .date {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    
+    .stat-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .input-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+    
+    #todoInput {
+      width: 100%;
+      padding: 16px 48px 16px 20px;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+    
+    #todoInput:focus {
+      box-shadow: 0 2px 12px rgba(0,122,255,0.2);
+    }
+    
+    #todoInput::placeholder {
+      color: var(--text-secondary);
+    }
+    
+    .add-btn {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: 16px;
+      background: var(--accent);
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    
+    .add-btn:hover {
+      opacity: 0.9;
+    }
+    
+    .add-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    
+    .todo-item:hover {
+      transform: translateX(4px);
+    }
+    
+    .todo-item.completed {
+      opacity: 0.5;
+    }
+    
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+    
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    
+    .todo-item.completed .checkbox {
+      background: var(--success);
+      border-color: var(--success);
+    }
+    
+    .checkbox::after {
+      content: '✓';
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.2s;
+    }
+    
+    .todo-item.completed .checkbox::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    .todo-text {
+      flex: 1;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    
+    .todo-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-right: 8px;
+    }
+    
+    .delete-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+    
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+    
+    .delete-btn:hover {
+      background: rgba(255,59,48,0.1);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+    }
+    
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+    
+    .empty-text {
+      font-size: 16px;
+    }
+    
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 12px 24px 32px;
+      display: flex;
+      justify-content: space-around;
+      z-index: 100;
+    }
+    
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 8px 16px;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    
+    .tab-btn.active {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+    
+    .tab-btn:hover {
+      color: var(--text);
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .todo-item {
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        transform: translateX(50px);
+      }
+    }
+    
+    .todo-item.removing {
+      animation: fadeOut 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Todo</h1>
+        <div class="date" id="currentDate"></div>
+      <button class="theme-btn" id="themeBtn" aria-label="切换主题">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+    
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="totalCount">0</div>
+        <div class="stat-label">全部</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="activeCount">0</div>
+        <div class="stat-label">进行中</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="completedCount">0</div>
+        <div class="stat-label">已完成</div>
+      </div>
+    </div>
+    
+    <div class="input-group">
+      <div class="input-wrapper">
+        <input type="text" id="todoInput" placeholder="添加新的待办事项..." autocomplete="off">
+      </div>
+      <button class="add-btn" id="addBtn">+</button>
+    </div>
+    
+    <div id="todoList"></div>
+  </div>
+  
+  <div class="tab-bar">
+    <button class="tab-btn active" data-filter="all">全部</button>
+    <button class="tab-btn" data-filter="active">进行中</button>
+    <button class="tab-btn" data-filter="completed">已完成</button>
+  </div>
+
+  <script>
+    // State
+    let todos = JSON.parse(localStorage.getItem('todos') || '[]');
+    let currentFilter = 'all';
+    
+    // DOM Elements
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const currentDate = document.getElementById('currentDate');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    
+    // Initialize
+    function init() {
+      updateDate();
+      render();
+      setupEventListeners();
+    }
+    
+    function updateDate() {
+      const now = new Date();
+      const options = { month: 'long', day: 'numeric', weekday: 'short' };
+      currentDate.textContent = now.toLocaleDateString('zh-CN', options);
+    }
+    
+    function setupEventListeners() {
+      addBtn.addEventListener('click', addTodo);
+      todoInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTodo();
+      });
+      
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.filter;
+          render();
+        });
+      });
+    }
+    
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) return;
+      
+      const todo = {
+        id: Date.now(),
+        text,
+        completed: false,
+        createdAt: new Date().toISOString()
+      };
+      
+      todos.unshift(todo);
+      save();
+      render();
+      todoInput.value = '';
+      todoInput.focus();
+    }
+    
+    function toggleTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (todo) {
+        todo.completed = !todo.completed;
+        save();
+        render();
+      }
+    }
+    
+    function deleteTodo(id) {
+      const element = document.querySelector(`[data-id="${id}"]`);
+      if (element) {
+        element.classList.add('removing');
+        setTimeout(() => {
+          todos = todos.filter(t => t.id !== id);
+          save();
+          render();
+        }, 300);
+      }
+    }
+    
+    function save() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+    
+    function updateStats() {
+      const total = todos.length;
+      const active = todos.filter(t => !t.completed).length;
+      const completed = todos.filter(t => t.completed).length;
+      
+      document.getElementById('totalCount').textContent = total;
+      document.getElementById('activeCount').textContent = active;
+      document.getElementById('completedCount').textContent = completed;
+    }
+    
+    function render() {
+      const filteredTodos = todos.filter(todo => {
+        if (currentFilter === 'active') return !todo.completed;
+        if (currentFilter === 'completed') return todo.completed;
+        return true;
+      });
+      
+      updateStats();
+      
+      if (filteredTodos.length === 0) {
+        todoList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <div class="empty-text">
+              ${currentFilter === 'all' ? '暂无待办事项' : 
+                currentFilter === 'active' ? '所有任务已完成' : '暂无已完成的任务'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+      
+      todoList.innerHTML = filteredTodos.map(todo => `
+        <div class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
+          <div class="checkbox" onclick="toggleTodo(${todo.id})"></div>
+          <div class="todo-text">${escapeHtml(todo.text)}</div>
+          <button class="delete-btn" onclick="deleteTodo(${todo.id})">×</button>
+        </div>
+      `).join('');
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    // Make functions globally available
+    window.toggleTodo = toggleTodo;
+    window.deleteTodo = deleteTodo;
+
+    // Theme Toggle
+    const themeBtn = document.getElementById('themeBtn');
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    }
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    }
+
+    themeBtn.addEventListener('click', toggleTheme);
+    initTheme();
+
+    init();
+  </script>
+</body>
+</html>
